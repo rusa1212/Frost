@@ -1,8 +1,6 @@
 # Christmas Avatar Playground — 프로젝트 계획서
 
-**프로젝트명:** Christmas Avatar Playground (가칭)  
-**작성일:** 2026-12-02  
-**버전:** v0.1 (초안)  
+**프로젝트명:** Christmas Avatar Playground 
 **문서 목적:** 2D 크리스마스 기반 아바타 탐험 웹페이지 구현 계획서 정리
 
 ---
