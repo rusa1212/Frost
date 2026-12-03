@@ -14,6 +14,9 @@ const worldBounds = { x: 2400, y: 1600 }
 const avatarSpeed = 220
 const gridSpacing = 96
 const starCount = 140
+const snowTargetDensity = 0.00018
+const snowMinCount = 55
+const snowMaxCount = 180
 
 function seededNoise(index, seed = 0) {
   const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
@@ -31,6 +34,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
   }
 
   const keysDown = new Set()
+  const snowParticles = []
   const state = {
     width: 1,
     height: 1,
@@ -47,6 +51,35 @@ export function createGameEngine(canvas, onDebugUpdate) {
   let previousFrameTime = null
   let lastDebugUpdate = 0
   let destroyed = false
+
+  function createSnowParticle(spawnAbove = false) {
+    const index = snowParticles.length
+    return {
+      x: seededNoise(index, 101) * state.width,
+      y: spawnAbove
+        ? seededNoise(index, 127) * -state.height * 0.35
+        : seededNoise(index, 151) * state.height,
+      radius: 0.7 + seededNoise(index, 173) * 1.55,
+      speed: 14 + seededNoise(index, 199) * 30,
+      drift: 5 + seededNoise(index, 223) * 12,
+      phase: seededNoise(index, 251) * Math.PI * 2,
+      opacity: 0.28 + seededNoise(index, 277) * 0.48,
+    }
+  }
+
+  function syncSnowParticleCount() {
+    const targetCount = Math.max(
+      snowMinCount,
+      Math.min(snowMaxCount, Math.round(state.width * state.height * snowTargetDensity)),
+    )
+
+    while (snowParticles.length < targetCount) {
+      snowParticles.push(createSnowParticle(false))
+    }
+    if (snowParticles.length > targetCount) {
+      snowParticles.length = targetCount
+    }
+  }
 
   function publishDebug() {
     const directions = [...new Set([...keysDown].map((code) => movementKeys[code]))]
@@ -69,6 +102,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     canvas.width = Math.round(state.width * pixelRatio)
     canvas.height = Math.round(state.height * pixelRatio)
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+    syncSnowParticleCount()
     render()
   }
 
@@ -226,10 +260,43 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.restore()
   }
 
+  function updateSnow(deltaSeconds) {
+    for (const particle of snowParticles) {
+      particle.y += particle.speed * deltaSeconds
+      particle.x += (
+        particle.drift
+        + Math.sin(state.elapsed * 0.75 + particle.phase) * 7
+      ) * deltaSeconds
+
+      if (particle.y > state.height + particle.radius * 3) {
+        particle.y = -particle.radius * 3
+        particle.x = seededNoise(state.elapsed * 1000 + particle.phase, 301) * state.width
+      }
+      if (particle.x > state.width + 12) {
+        particle.x = -12
+      } else if (particle.x < -12) {
+        particle.x = state.width + 12
+      }
+    }
+  }
+
+  function drawSnow() {
+    context.save()
+    for (const particle of snowParticles) {
+      context.globalAlpha = particle.opacity
+      context.fillStyle = '#eef7f8'
+      context.beginPath()
+      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
+      context.fill()
+    }
+    context.restore()
+  }
+
   function render() {
     context.clearRect(0, 0, state.width, state.height)
     drawBackground()
     drawAvatar()
+    drawSnow()
   }
 
   function update(deltaSeconds) {
@@ -250,6 +317,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     state.camera.x = state.avatar.x
     state.camera.y = state.avatar.y
     state.elapsed += deltaSeconds
+    updateSnow(deltaSeconds)
   }
 
   function frame(timestamp) {
@@ -312,6 +380,9 @@ export function createGameEngine(canvas, onDebugUpdate) {
     state.frameCount = 0
     state.fpsElapsed = 0
     previousFrameTime = null
+    for (let index = 0; index < snowParticles.length; index += 1) {
+      snowParticles[index] = createSnowParticle(true)
+    }
     render()
     publishDebug()
   }
