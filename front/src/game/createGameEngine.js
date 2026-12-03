@@ -17,6 +17,8 @@ const starCount = 140
 const snowTargetDensity = 0.00018
 const snowMinCount = 55
 const snowMaxCount = 180
+const villageSpacing = 360
+const villageScrollFactor = 0.22
 
 function seededNoise(index, seed = 0) {
   const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
@@ -106,6 +108,93 @@ export function createGameEngine(canvas, onDebugUpdate) {
     render()
   }
 
+  function drawPine(x, baseY, scale, color) {
+    const height = 72 * scale
+    context.fillStyle = color
+    context.beginPath()
+    context.moveTo(x, baseY - height)
+    context.lineTo(x - 24 * scale, baseY - height * 0.5)
+    context.lineTo(x - 12 * scale, baseY - height * 0.5)
+    context.lineTo(x - 34 * scale, baseY - 15 * scale)
+    context.lineTo(x + 34 * scale, baseY - 15 * scale)
+    context.lineTo(x + 12 * scale, baseY - height * 0.5)
+    context.lineTo(x + 24 * scale, baseY - height * 0.5)
+    context.closePath()
+    context.fill()
+
+    context.fillStyle = 'rgba(205, 224, 224, 0.12)'
+    context.beginPath()
+    context.moveTo(x - 24 * scale, baseY - height * 0.5)
+    context.lineTo(x, baseY - height)
+    context.lineTo(x + 2 * scale, baseY - height * 0.68)
+    context.lineTo(x - 11 * scale, baseY - height * 0.5)
+    context.closePath()
+    context.fill()
+  }
+
+  function drawHouse(x, baseY, width, height, color) {
+    context.fillStyle = color
+    context.fillRect(x - width / 2, baseY - height, width, height)
+
+    context.beginPath()
+    context.moveTo(x - width * 0.62, baseY - height)
+    context.lineTo(x - width * 0.36, baseY - height - height * 0.44)
+    context.lineTo(x + width * 0.36, baseY - height - height * 0.44)
+    context.lineTo(x + width * 0.62, baseY - height)
+    context.closePath()
+    context.fill()
+
+    context.fillStyle = 'rgba(218, 230, 229, 0.24)'
+    context.beginPath()
+    context.moveTo(x - width * 0.62, baseY - height)
+    context.lineTo(x - width * 0.36, baseY - height - height * 0.44)
+    context.lineTo(x + width * 0.24, baseY - height - height * 0.44)
+    context.lineTo(x - width * 0.08, baseY - height)
+    context.closePath()
+    context.fill()
+
+    context.fillStyle = 'rgba(7, 18, 30, 0.58)'
+    context.fillRect(x - width * 0.26, baseY - height * 0.5, width * 0.16, height * 0.5)
+  }
+
+  function drawVillageSilhouette() {
+    const { width, height, camera } = state
+    const horizon = height * 0.77
+    const scrollOffset = modulo(
+      -camera.x * villageScrollFactor - width * 0.5,
+      villageSpacing,
+    )
+    const startX = scrollOffset - villageSpacing
+
+    context.save()
+
+    for (let x = startX; x < width + villageSpacing; x += villageSpacing) {
+      const slot = Math.floor((x - startX) / villageSpacing)
+      const houseOffset = (slot % 2 === 0 ? -58 : 68)
+      const houseX = x + houseOffset
+      const houseWidth = slot % 2 === 0 ? 112 : 94
+      const houseHeight = slot % 2 === 0 ? 68 : 58
+
+      drawPine(x - 148, horizon + 6, 0.72, '#101d2a')
+      drawPine(x + 145, horizon + 8, 0.62, '#102131')
+      drawHouse(houseX, horizon + 5, houseWidth, houseHeight, '#172638')
+    }
+
+    context.fillStyle = '#132436'
+    context.beginPath()
+    context.moveTo(0, horizon + 11)
+    for (let x = 0; x <= width + 80; x += 80) {
+      const farX = x - modulo(camera.x * 0.12, 80)
+      context.lineTo(farX, horizon - 10 - seededNoise(x, 419) * 18)
+    }
+    context.lineTo(width, horizon + 40)
+    context.lineTo(0, horizon + 40)
+    context.closePath()
+    context.fill()
+
+    context.restore()
+  }
+
   function drawBackground() {
     const { width, height, camera } = state
     const sky = context.createLinearGradient(0, 0, 0, height)
@@ -191,6 +280,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.moveTo(0, horizon)
     context.lineTo(width, horizon)
     context.stroke()
+    drawVillageSilhouette()
   }
 
   function drawAvatar() {
