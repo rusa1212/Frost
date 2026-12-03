@@ -20,6 +20,8 @@ const snowMaxCount = 180
 const villageSpacing = 360
 const villageScrollFactor = 0.22
 const avatarCameraScale = 0.35
+const farForestScrollFactor = 0.08
+const nearGroundScrollFactor = 0.65
 
 function seededNoise(index, seed = 0) {
   const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
@@ -196,6 +198,65 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.restore()
   }
 
+  function drawFarForest() {
+    const { width, height, camera } = state
+    const horizon = height * 0.77
+    const spacing = 58
+    const scrollOffset = modulo(
+      -camera.x * farForestScrollFactor - spacing,
+      spacing,
+    )
+
+    context.save()
+    context.fillStyle = '#0d1b29'
+    context.beginPath()
+    context.moveTo(0, horizon + 18)
+
+    for (let x = scrollOffset - spacing; x < width + spacing; x += spacing) {
+      const index = Math.round((x - scrollOffset) / spacing)
+      const peakHeight = 24 + seededNoise(index, 503) * 34
+      const centerX = x + 29
+      context.lineTo(x - 4, horizon - 2)
+      context.lineTo(centerX - 20, horizon - peakHeight * 0.42)
+      context.lineTo(centerX - 12, horizon - peakHeight * 0.58)
+      context.lineTo(centerX, horizon - peakHeight)
+      context.lineTo(centerX + 12, horizon - peakHeight * 0.58)
+      context.lineTo(centerX + 20, horizon - peakHeight * 0.42)
+      context.lineTo(x + spacing + 4, horizon - 2)
+    }
+
+    context.lineTo(width, horizon + 34)
+    context.lineTo(0, horizon + 34)
+    context.closePath()
+    context.fill()
+    context.restore()
+  }
+
+  function drawNearGroundTracks() {
+    const { width, height, camera } = state
+    const horizon = height * 0.77
+    const spacing = 128
+    const scrollOffset = modulo(camera.x * nearGroundScrollFactor, spacing)
+
+    context.save()
+    context.strokeStyle = 'rgba(213, 230, 231, 0.09)'
+    context.lineWidth = 1
+    context.beginPath()
+
+    for (let x = scrollOffset - spacing; x < width + spacing; x += spacing) {
+      context.moveTo(x, horizon + 14)
+      context.quadraticCurveTo(
+        x + spacing * 0.5,
+        horizon + 38,
+        x + spacing,
+        horizon + 14,
+      )
+    }
+
+    context.stroke()
+    context.restore()
+  }
+
   function drawBackground() {
     const { width, height, camera } = state
     const sky = context.createLinearGradient(0, 0, 0, height)
@@ -281,7 +342,9 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.moveTo(0, horizon)
     context.lineTo(width, horizon)
     context.stroke()
+    drawFarForest()
     drawVillageSilhouette()
+    drawNearGroundTracks()
   }
 
   function drawAvatar() {
