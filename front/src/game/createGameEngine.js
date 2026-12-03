@@ -19,6 +19,7 @@ const snowMinCount = 55
 const snowMaxCount = 180
 const villageSpacing = 360
 const villageScrollFactor = 0.22
+const avatarCameraScale = 0.35
 
 function seededNoise(index, seed = 0) {
   const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
@@ -284,8 +285,16 @@ export function createGameEngine(canvas, onDebugUpdate) {
   }
 
   function drawAvatar() {
-    const x = state.width / 2
-    const y = state.height / 2
+    const avatarOffsetX = state.avatar.x - state.camera.x
+    const avatarOffsetY = state.avatar.y - state.camera.y
+    const x = Math.max(
+      32,
+      Math.min(state.width - 32, state.width / 2 + avatarOffsetX),
+    )
+    const y = Math.max(
+      42,
+      Math.min(state.height - 42, state.height / 2 + avatarOffsetY),
+    )
 
     context.save()
     context.translate(x, y)
@@ -404,8 +413,8 @@ export function createGameEngine(canvas, onDebugUpdate) {
       -worldBounds.y,
       Math.min(worldBounds.y, state.avatar.y + (vertical / magnitude) * avatarSpeed * deltaSeconds),
     )
-    state.camera.x = state.avatar.x
-    state.camera.y = state.avatar.y
+    state.camera.x = state.avatar.x * (1 - avatarCameraScale)
+    state.camera.y = state.avatar.y * (1 - avatarCameraScale)
     state.elapsed += deltaSeconds
     updateSnow(deltaSeconds)
   }
