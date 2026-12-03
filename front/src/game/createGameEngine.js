@@ -13,6 +13,12 @@ const movementCodes = new Set(Object.keys(movementKeys))
 const worldBounds = { x: 2400, y: 1600 }
 const avatarSpeed = 220
 const gridSpacing = 96
+const starCount = 140
+
+function seededNoise(index, seed = 0) {
+  const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
+  return value - Math.floor(value)
+}
 
 function modulo(value, divisor) {
   return ((value % divisor) + divisor) % divisor
@@ -68,21 +74,62 @@ export function createGameEngine(canvas, onDebugUpdate) {
 
   function drawBackground() {
     const { width, height, camera } = state
-    const sky = context.createLinearGradient(0, 0, width * 0.85, height)
-    sky.addColorStop(0, '#111e33')
-    sky.addColorStop(0.52, '#17283d')
-    sky.addColorStop(1, '#1a3043')
+    const sky = context.createLinearGradient(0, 0, 0, height)
+    sky.addColorStop(0, '#091427')
+    sky.addColorStop(0.42, '#122440')
+    sky.addColorStop(0.78, '#1a354d')
+    sky.addColorStop(1, '#1c3a4a')
     context.fillStyle = sky
     context.fillRect(0, 0, width, height)
 
     const glow = context.createRadialGradient(
-      width * 0.52, height * 0.43, 0,
-      width * 0.52, height * 0.43, Math.max(width, height) * 0.66,
+      width * 0.68, height * 0.28, 0,
+      width * 0.68, height * 0.28, Math.max(width, height) * 0.62,
     )
-    glow.addColorStop(0, 'rgba(89, 128, 151, 0.12)')
+    glow.addColorStop(0, 'rgba(89, 135, 163, 0.16)')
+    glow.addColorStop(0.44, 'rgba(55, 95, 123, 0.08)')
     glow.addColorStop(1, 'rgba(10, 20, 34, 0)')
     context.fillStyle = glow
     context.fillRect(0, 0, width, height)
+
+    const moonX = width * 0.76 - camera.x * 0.018
+    const moonY = height * 0.18 - camera.y * 0.012
+    if (moonX > -80 && moonX < width + 80) {
+      const moonGlow = context.createRadialGradient(moonX, moonY, 4, moonX, moonY, 58)
+      moonGlow.addColorStop(0, 'rgba(245, 232, 193, 0.28)')
+      moonGlow.addColorStop(0.36, 'rgba(222, 229, 213, 0.11)')
+      moonGlow.addColorStop(1, 'rgba(220, 229, 218, 0)')
+      context.fillStyle = moonGlow
+      context.fillRect(moonX - 58, moonY - 58, 116, 116)
+
+      context.fillStyle = '#efe9ce'
+      context.beginPath()
+      context.arc(moonX, moonY, 13, 0, Math.PI * 2)
+      context.fill()
+      context.fillStyle = 'rgba(178, 193, 190, 0.42)'
+      context.beginPath()
+      context.arc(moonX - 4, moonY - 3, 3.2, 0, Math.PI * 2)
+      context.arc(moonX + 5, moonY + 4, 2.2, 0, Math.PI * 2)
+      context.fill()
+    }
+
+    context.save()
+    for (let index = 0; index < starCount; index += 1) {
+      const baseX = seededNoise(index, 11) * (width + 160)
+      const baseY = seededNoise(index, 29) * height * 0.7
+      const parallaxX = modulo(baseX - camera.x * 0.025, width + 160) - 80
+      const parallaxY = baseY - camera.y * 0.008
+      if (parallaxY < -4 || parallaxY > height) continue
+
+      const twinkle = 0.72 + Math.sin(state.elapsed * (0.7 + seededNoise(index, 7) * 0.9) + index) * 0.28
+      const radius = 0.45 + seededNoise(index, 41) * 0.75
+      context.globalAlpha = (0.28 + seededNoise(index, 53) * 0.62) * twinkle
+      context.fillStyle = seededNoise(index, 67) > 0.86 ? '#eadcaa' : '#dceaf0'
+      context.beginPath()
+      context.arc(parallaxX, parallaxY, radius, 0, Math.PI * 2)
+      context.fill()
+    }
+    context.restore()
 
     const offsetX = modulo(width / 2 - camera.x, gridSpacing)
     const offsetY = modulo(height / 2 - camera.y, gridSpacing)
