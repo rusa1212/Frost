@@ -22,6 +22,9 @@ const villageScrollFactor = 0.22
 const avatarCameraScale = 0.35
 const farForestScrollFactor = 0.08
 const nearGroundScrollFactor = 0.65
+const warmLightColor = 'rgba(248, 191, 112, '
+const warmLightPulse = 0.82
+const warmLightGlow = 18
 
 function seededNoise(index, seed = 0) {
   const value = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453
@@ -158,6 +161,59 @@ export function createGameEngine(canvas, onDebugUpdate) {
 
     context.fillStyle = 'rgba(7, 18, 30, 0.58)'
     context.fillRect(x - width * 0.26, baseY - height * 0.5, width * 0.16, height * 0.5)
+
+    const lightPulse = warmLightPulse
+      + Math.sin(state.elapsed * 1.35 + x * 0.017) * 0.12
+      + Math.sin(state.elapsed * 2.7 + x * 0.031) * 0.06
+
+    for (const windowSide of [-1, 1]) {
+      const windowX = x + windowSide * width * 0.29
+      const windowY = baseY - height * 0.62
+      const windowWidth = width * 0.18
+      const windowHeight = height * 0.22
+
+      context.save()
+      context.globalCompositeOperation = 'screen'
+      const glow = context.createRadialGradient(
+        windowX,
+        windowY,
+        1,
+        windowX,
+        windowY,
+        warmLightGlow,
+      )
+      glow.addColorStop(0, `${warmLightColor}${0.32 * lightPulse})`)
+      glow.addColorStop(1, `${warmLightColor}0)`)
+      context.fillStyle = glow
+      context.fillRect(
+        windowX - warmLightGlow,
+        windowY - warmLightGlow,
+        warmLightGlow * 2,
+        warmLightGlow * 2,
+      )
+      context.restore()
+
+      context.fillStyle = `rgba(255, 202, 126, ${lightPulse})`
+      context.fillRect(
+        windowX - windowWidth / 2,
+        windowY - windowHeight / 2,
+        windowWidth,
+        windowHeight,
+      )
+      context.fillStyle = 'rgba(91, 70, 53, 0.7)'
+      context.fillRect(
+        windowX - 1,
+        windowY - windowHeight / 2,
+        2,
+        windowHeight,
+      )
+      context.fillRect(
+        windowX - windowWidth / 2,
+        windowY - 1,
+        windowWidth,
+        2,
+      )
+    }
   }
 
   function drawVillageSilhouette() {
@@ -181,6 +237,40 @@ export function createGameEngine(canvas, onDebugUpdate) {
       drawPine(x - 148, horizon + 6, 0.72, '#101d2a')
       drawPine(x + 145, horizon + 8, 0.62, '#102131')
       drawHouse(houseX, horizon + 5, houseWidth, houseHeight, '#172638')
+
+      if (slot % 3 === 1) {
+        const lampX = x + 18
+        const lampY = horizon - 35
+        const lampPulse = warmLightPulse
+          + Math.sin(state.elapsed * 1.1 + slot * 1.8) * 0.1
+
+        context.save()
+        context.globalCompositeOperation = 'screen'
+        const lampGlow = context.createRadialGradient(
+          lampX,
+          lampY,
+          2,
+          lampX,
+          lampY,
+          34,
+        )
+        lampGlow.addColorStop(0, `rgba(255, 196, 117, ${0.34 * lampPulse})`)
+        lampGlow.addColorStop(1, 'rgba(255, 196, 117, 0)')
+        context.fillStyle = lampGlow
+        context.fillRect(lampX - 34, lampY - 34, 68, 68)
+        context.restore()
+
+        context.strokeStyle = '#0b1825'
+        context.lineWidth = 3
+        context.beginPath()
+        context.moveTo(lampX, horizon + 5)
+        context.lineTo(lampX, lampY)
+        context.stroke()
+        context.fillStyle = `rgba(255, 205, 128, ${lampPulse})`
+        context.beginPath()
+        context.arc(lampX, lampY, 3.4, 0, Math.PI * 2)
+        context.fill()
+      }
     }
 
     context.fillStyle = '#132436'
