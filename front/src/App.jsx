@@ -50,7 +50,7 @@ function App() {
           <div className="scene-heading">
             <div>
               <p className="eyebrow">CANVAS SANDBOX</p>
-              <h1>A little world, taking shape.</h1>
+              <h1>A little Christmas village.</h1>
             </div>
             <div className="live-indicator">
               <span className="status-dot" />
@@ -67,7 +67,7 @@ function App() {
             />
             <div className="canvas-label">
               <span className="label-crosshair" aria-hidden="true">+</span>
-              WORLD VIEW
+              CHRISTMAS VILLAGE
             </div>
             <div className="canvas-help">
               <span className="keycap">W</span>
