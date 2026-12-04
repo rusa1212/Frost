@@ -38,6 +38,8 @@ export function createGameEngine(canvas, onDebugUpdate) {
 
   const keysDown = new Set()
   const snowParticles = []
+  const villageBuildings = []
+  const villageDecorations = []
   const state = {
     width: 1,
     height: 1,
@@ -54,6 +56,33 @@ export function createGameEngine(canvas, onDebugUpdate) {
   let previousFrameTime = null
   let lastDebugUpdate = 0
   let destroyed = false
+
+  function syncVillageLayout() {
+    const { width, height } = state
+    const scale = Math.max(0.7, Math.min(1, width / 1000))
+
+    villageBuildings.splice(
+      0,
+      villageBuildings.length,
+      { x: -width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#526b83', roof: '#283c56', accent: '#e5ad72', shop: true },
+      { x: width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#746c83', roof: '#383b57', accent: '#e6b778' },
+      { x: -width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#45647e', roof: '#253c57', accent: '#e7aa68', shop: true },
+      { x: width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#866b7c', roof: '#483b59', accent: '#f0bd7d', shop: true },
+      { x: -width * 0.45, y: height * 0.69, width: width * 0.27, height: height * 0.45, wall: '#8a6e78', roof: '#493b55', accent: '#f2bd78' },
+      { x: width * 0.45, y: height * 0.68, width: width * 0.27, height: height * 0.44, wall: '#4d6c80', roof: '#293f59', accent: '#e9b575', shop: true },
+    )
+
+    villageDecorations.splice(
+      0,
+      villageDecorations.length,
+      { kind: 'stall', x: -width * 0.25, y: height * 0.5, accent: '#bd756a' },
+      { kind: 'stall', x: width * 0.25, y: height * 0.49, accent: '#668ca1' },
+      { kind: 'lamp', x: -width * 0.34, y: -height * 0.05, scale: 0.9 * scale },
+      { kind: 'lamp', x: width * 0.34, y: -height * 0.06, scale: 0.9 * scale },
+      { kind: 'lamp', x: -width * 0.42, y: height * 0.54, scale },
+      { kind: 'lamp', x: width * 0.42, y: height * 0.53, scale },
+    )
+  }
 
   function createSnowParticle(spawnAbove = false) {
     const index = snowParticles.length
@@ -106,6 +135,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     canvas.height = Math.round(state.height * pixelRatio)
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
     syncSnowParticleCount()
+    syncVillageLayout()
     render()
   }
 
@@ -376,7 +406,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
 
   function drawVillageSquare() {
     const { width, height, camera } = state
-    const scale = Math.max(0.7, Math.min(1, width / 1000))
     context.save()
     context.translate(width / 2 - camera.x, height / 2 - camera.y)
 
@@ -418,25 +447,18 @@ export function createGameEngine(canvas, onDebugUpdate) {
       context.stroke()
     }
 
-    const buildings = [
-      { x: -width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#526b83', roof: '#283c56', accent: '#e5ad72', shop: true },
-      { x: width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#746c83', roof: '#383b57', accent: '#e6b778' },
-      { x: -width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#45647e', roof: '#253c57', accent: '#e7aa68', shop: true },
-      { x: width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#866b7c', roof: '#483b59', accent: '#f0bd7d', shop: true },
-      { x: -width * 0.45, y: height * 0.69, width: width * 0.27, height: height * 0.45, wall: '#8a6e78', roof: '#493b55', accent: '#f2bd78' },
-      { x: width * 0.45, y: height * 0.68, width: width * 0.27, height: height * 0.44, wall: '#4d6c80', roof: '#293f59', accent: '#e9b575', shop: true },
-    ]
-    for (const building of buildings) {
+    for (const building of villageBuildings) {
       drawVillageBuilding(building)
     }
 
     drawChristmasTree(0, height * 0.08, 0.7)
-    drawMarketStall(-width * 0.25, height * 0.5, '#bd756a')
-    drawMarketStall(width * 0.25, height * 0.49, '#668ca1')
-    drawStreetLamp(-width * 0.34, -height * 0.05, 0.9 * scale)
-    drawStreetLamp(width * 0.34, -height * 0.06, 0.9 * scale)
-    drawStreetLamp(-width * 0.42, height * 0.54, scale)
-    drawStreetLamp(width * 0.42, height * 0.53, scale)
+    for (const decoration of villageDecorations) {
+      if (decoration.kind === 'stall') {
+        drawMarketStall(decoration.x, decoration.y, decoration.accent)
+      } else {
+        drawStreetLamp(decoration.x, decoration.y, decoration.scale)
+      }
+    }
 
     context.fillStyle = 'rgba(255, 248, 228, 0.55)'
     for (let track = 0; track < 22; track += 1) {
