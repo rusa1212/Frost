@@ -62,12 +62,14 @@ export function createGameEngine(canvas, onDebugUpdate) {
     villageBuildings.splice(
       0,
       villageBuildings.length,
-      { x: -width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#526b83', roof: '#283c56', accent: '#e5ad72', shop: true },
-      { x: width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#746c83', roof: '#383b57', accent: '#e6b778' },
-      { x: -width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#45647e', roof: '#253c57', accent: '#e7aa68', shop: true },
-      { x: width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#866b7c', roof: '#483b59', accent: '#f0bd7d', shop: true },
-      { x: -width * 0.45, y: height * 0.69, width: width * 0.27, height: height * 0.45, wall: '#8a6e78', roof: '#493b55', accent: '#f2bd78' },
-      { x: width * 0.45, y: height * 0.68, width: width * 0.27, height: height * 0.44, wall: '#4d6c80', roof: '#293f59', accent: '#e9b575', shop: true },
+      { x: -width * 0.29, y: -height * 0.17, width: width * 0.2, height: height * 0.24, wall: '#96717b', roof: '#913f55', accent: '#e9b975', roofRise: 0.44, shop: true },
+      { x: width * 0.11, y: -height * 0.29, width: width * 0.17, height: height * 0.19, wall: '#728999', roof: '#527083', accent: '#edc785', roofRise: 0.36 },
+      { x: width * 0.32, y: -height * 0.11, width: width * 0.22, height: height * 0.29, wall: '#92788d', roof: '#73516f', accent: '#f0bd7d', roofRise: 0.48, shop: true },
+      { x: width * 0.37, y: height * 0.17, width: width * 0.19, height: height * 0.23, wall: '#6f8790', roof: '#426c70', accent: '#e8b975', roofRise: 0.34 },
+      { x: width * 0.16, y: height * 0.36, width: width * 0.18, height: height * 0.2, wall: '#a27a72', roof: '#a75d55', accent: '#f0c682', roofRise: 0.4, shop: true },
+      { x: -width * 0.13, y: height * 0.38, width: width * 0.2, height: height * 0.22, wall: '#748795', roof: '#59617d', accent: '#e9ba7b', roofRise: 0.46 },
+      { x: -width * 0.35, y: height * 0.18, width: width * 0.22, height: height * 0.27, wall: '#9b7c7d', roof: '#85556a', accent: '#edc27f', roofRise: 0.38, shop: true },
+      { x: -width * 0.38, y: -height * 0.08, width: width * 0.18, height: height * 0.21, wall: '#6f8799', roof: '#465e78', accent: '#edbd77', roofRise: 0.43 },
     )
   }
 
@@ -150,7 +152,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
   }
 
   function drawVillageBuilding(building) {
-    const { x, y, width, height, wall, roof, accent, shop } = building
+    const { x, y, width, height, wall, roof, accent, shop, roofRise = 0.4 } = building
     const depth = width * 0.12
     const top = y - height
 
@@ -174,7 +176,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.fillStyle = roof
     context.beginPath()
     context.moveTo(x - width * 0.61, top + 4)
-    context.lineTo(x, top - height * 0.4)
+    context.lineTo(x, top - height * roofRise)
     context.lineTo(x + width * 0.61, top + 4)
     context.lineTo(x + width * 0.43, top + height * 0.08)
     context.lineTo(x, top - height * 0.2)
@@ -187,8 +189,8 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.lineCap = 'round'
     context.beginPath()
     context.moveTo(x - width * 0.62, top + 2)
-    context.lineTo(x - width * 0.39, top - height * 0.28)
-    context.quadraticCurveTo(x, top - height * 0.48, x + width * 0.39, top - height * 0.28)
+    context.lineTo(x - width * 0.39, top - height * roofRise * 0.7)
+    context.quadraticCurveTo(x, top - height * roofRise * 1.18, x + width * 0.39, top - height * roofRise * 0.7)
     context.lineTo(x + width * 0.62, top + 2)
     context.stroke()
 
@@ -404,43 +406,107 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.save()
     context.translate(width / 2 - camera.x, height / 2 - camera.y)
 
-    context.fillStyle = '#cbdbe2'
-    context.fillRect(-2600, -height * 0.08, 5200, 3600)
-
-    context.fillStyle = 'rgba(116, 145, 164, 0.18)'
+    const radiusX = width * 0.47
+    const radiusY = height * 0.46
+    context.fillStyle = 'rgba(53, 78, 99, 0.18)'
     context.beginPath()
-    context.moveTo(-width * 0.09, -height * 0.08)
-    context.lineTo(width * 0.09, -height * 0.08)
-    context.lineTo(width * 0.72, 1900)
-    context.lineTo(-width * 0.72, 1900)
-    context.closePath()
+    context.ellipse(0, 7, radiusX + 8, radiusY + 8, 0, 0, Math.PI * 2)
     context.fill()
 
-    context.fillStyle = 'rgba(237, 241, 235, 0.58)'
+    const villageSnow = context.createRadialGradient(0, -radiusY * 0.34, 12, 0, 0, radiusX)
+    villageSnow.addColorStop(0, '#e1e9e9')
+    villageSnow.addColorStop(0.72, '#cddbe0')
+    villageSnow.addColorStop(1, '#aebfca')
+    context.fillStyle = villageSnow
     context.beginPath()
-    context.ellipse(0, 0, width * 0.29, height * 0.36, 0, 0, Math.PI * 2)
+    context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2)
     context.fill()
-    context.strokeStyle = 'rgba(119, 147, 164, 0.25)'
+    context.strokeStyle = 'rgba(245, 249, 246, 0.72)'
+    context.lineWidth = 5
+    context.stroke()
+    context.strokeStyle = 'rgba(117, 142, 156, 0.24)'
     context.lineWidth = 2
     context.beginPath()
-    context.ellipse(0, 0, width * 0.26, height * 0.31, 0, 0, Math.PI * 2)
+    context.ellipse(0, 0, radiusX * 0.97, radiusY * 0.96, 0, 0, Math.PI * 2)
     context.stroke()
 
-    context.strokeStyle = 'rgba(111, 139, 158, 0.22)'
+    const roadSections = [
+      [-radiusX * 0.08, -radiusY * 1.04, -radiusX * 0.52, -radiusY * 0.78, radiusX * 0.51, -radiusY * 0.59, radiusX * 0.24, -radiusY * 0.2],
+      [radiusX * 0.24, -radiusY * 0.2, radiusX * 0.04, radiusY * 0.16, -radiusX * 0.49, radiusY * 0.04, -radiusX * 0.27, radiusY * 0.4],
+      [-radiusX * 0.27, radiusY * 0.4, -radiusX * 0.1, radiusY * 0.75, radiusX * 0.29, radiusY * 0.61, radiusX * 0.1, radiusY * 1.04],
+    ]
+    function traceRoad() {
+      context.beginPath()
+      context.moveTo(roadSections[0][0], roadSections[0][1])
+      for (const section of roadSections) {
+        context.bezierCurveTo(...section.slice(2))
+      }
+    }
+
+    const roadWidth = Math.min(108, Math.max(50, Math.min(width, height) * 0.2))
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    traceRoad()
+    context.strokeStyle = 'rgba(99, 120, 132, 0.45)'
+    context.lineWidth = roadWidth + 12
+    context.stroke()
+    traceRoad()
+    context.strokeStyle = '#a8bbc4'
+    context.lineWidth = roadWidth
+    context.stroke()
+    traceRoad()
+    context.strokeStyle = '#c2cfd2'
+    context.lineWidth = roadWidth - 14
+    context.stroke()
+
+    function roadPoint(progress) {
+      const scaledProgress = Math.min(progress, 0.999999) * roadSections.length
+      const sectionIndex = Math.floor(scaledProgress)
+      const sectionProgress = scaledProgress - sectionIndex
+      const section = roadSections[sectionIndex]
+      const inverse = 1 - sectionProgress
+      const [x0, y0, x1, y1, x2, y2, x3, y3] = section
+      return {
+        x: inverse ** 3 * x0 + 3 * inverse ** 2 * sectionProgress * x1 + 3 * inverse * sectionProgress ** 2 * x2 + sectionProgress ** 3 * x3,
+        y: inverse ** 3 * y0 + 3 * inverse ** 2 * sectionProgress * y1 + 3 * inverse * sectionProgress ** 2 * y2 + sectionProgress ** 3 * y3,
+      }
+    }
+
+    const cobbleColors = ['#d3dcdb', '#b5c5ca', '#c4d0d1', '#a8bbc3']
+    for (let row = 0; row < 38; row += 1) {
+      const progress = (row + 0.5) / 38
+      const point = roadPoint(progress)
+      const before = roadPoint(Math.max(0, progress - 0.003))
+      const after = roadPoint(Math.min(1, progress + 0.003))
+      const tangentX = after.x - before.x
+      const tangentY = after.y - before.y
+      const tangentLength = Math.hypot(tangentX, tangentY) || 1
+      const normalX = -tangentY / tangentLength
+      const normalY = tangentX / tangentLength
+
+      for (let stone = -3; stone <= 3; stone += 1) {
+        const index = row * 7 + stone + 3
+        const offset = stone * roadWidth * 0.11 + (seededNoise(index, 2101) - 0.5) * roadWidth * 0.08
+        const stoneX = point.x + normalX * offset + (seededNoise(index, 2111) - 0.5) * 5
+        const stoneY = point.y + normalY * offset + (seededNoise(index, 2121) - 0.5) * 4
+        const stoneWidth = 4 + seededNoise(index, 2131) * 4
+        const stoneHeight = 2.4 + seededNoise(index, 2141) * 2
+        context.fillStyle = cobbleColors[Math.floor(seededNoise(index, 2151) * cobbleColors.length)]
+        context.beginPath()
+        context.ellipse(stoneX, stoneY, stoneWidth, stoneHeight, Math.atan2(tangentY, tangentX), 0, Math.PI * 2)
+        context.fill()
+      }
+    }
+
+    context.fillStyle = 'rgba(232, 239, 237, 0.5)'
+    context.beginPath()
+    context.ellipse(0, 0, width * 0.105, height * 0.16, 0, 0, Math.PI * 2)
+    context.fill()
+    context.strokeStyle = 'rgba(119, 147, 164, 0.32)'
     context.lineWidth = 2
-    for (let row = -height * 0.2; row <= 1120; row += 92) {
-      const halfWidth = width * 0.09 + (row + height * 0.2) * 0.17
-      context.beginPath()
-      context.moveTo(-halfWidth, row)
-      context.lineTo(halfWidth, row)
-      context.stroke()
-    }
-    for (let side = -1; side <= 1; side += 2) {
-      context.beginPath()
-      context.moveTo(side * width * 0.12, -height * 0.25)
-      context.lineTo(side * width * 0.65, 1400)
-      context.stroke()
-    }
+    context.beginPath()
+    context.ellipse(0, 0, width * 0.095, height * 0.145, 0, 0, Math.PI * 2)
+    context.stroke()
 
     for (const building of villageBuildings) {
       drawVillageBuilding(building)
