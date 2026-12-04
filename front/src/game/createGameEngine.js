@@ -12,16 +12,11 @@ const movementKeys = {
 const movementCodes = new Set(Object.keys(movementKeys))
 const worldBounds = { x: 2400, y: 1600 }
 const avatarSpeed = 220
-const gridSpacing = 96
 const starCount = 140
 const snowTargetDensity = 0.00018
 const snowMinCount = 55
 const snowMaxCount = 180
-const villageSpacing = 360
-const villageScrollFactor = 0.22
 const avatarCameraScale = 0.35
-const farForestScrollFactor = 0.08
-const nearGroundScrollFactor = 0.65
 const warmLightColor = 'rgba(248, 191, 112, '
 const warmLightPulse = 0.82
 const warmLightGlow = 18
@@ -114,236 +109,349 @@ export function createGameEngine(canvas, onDebugUpdate) {
     render()
   }
 
-  function drawPine(x, baseY, scale, color) {
-    const height = 72 * scale
-    context.fillStyle = color
-    context.beginPath()
-    context.moveTo(x, baseY - height)
-    context.lineTo(x - 24 * scale, baseY - height * 0.5)
-    context.lineTo(x - 12 * scale, baseY - height * 0.5)
-    context.lineTo(x - 34 * scale, baseY - 15 * scale)
-    context.lineTo(x + 34 * scale, baseY - 15 * scale)
-    context.lineTo(x + 12 * scale, baseY - height * 0.5)
-    context.lineTo(x + 24 * scale, baseY - height * 0.5)
-    context.closePath()
-    context.fill()
-
-    context.fillStyle = 'rgba(205, 224, 224, 0.12)'
-    context.beginPath()
-    context.moveTo(x - 24 * scale, baseY - height * 0.5)
-    context.lineTo(x, baseY - height)
-    context.lineTo(x + 2 * scale, baseY - height * 0.68)
-    context.lineTo(x - 11 * scale, baseY - height * 0.5)
-    context.closePath()
-    context.fill()
-  }
-
-  function drawHouse(x, baseY, width, height, color) {
-    context.fillStyle = color
-    context.fillRect(x - width / 2, baseY - height, width, height)
-
-    context.beginPath()
-    context.moveTo(x - width * 0.62, baseY - height)
-    context.lineTo(x - width * 0.36, baseY - height - height * 0.44)
-    context.lineTo(x + width * 0.36, baseY - height - height * 0.44)
-    context.lineTo(x + width * 0.62, baseY - height)
-    context.closePath()
-    context.fill()
-
-    context.fillStyle = 'rgba(218, 230, 229, 0.24)'
-    context.beginPath()
-    context.moveTo(x - width * 0.62, baseY - height)
-    context.lineTo(x - width * 0.36, baseY - height - height * 0.44)
-    context.lineTo(x + width * 0.24, baseY - height - height * 0.44)
-    context.lineTo(x - width * 0.08, baseY - height)
-    context.closePath()
-    context.fill()
-
-    context.fillStyle = 'rgba(7, 18, 30, 0.58)'
-    context.fillRect(x - width * 0.26, baseY - height * 0.5, width * 0.16, height * 0.5)
-
+  function drawWindow(x, y, width, height, accent) {
     const lightPulse = warmLightPulse
       + Math.sin(state.elapsed * 1.35 + x * 0.017) * 0.12
       + Math.sin(state.elapsed * 2.7 + x * 0.031) * 0.06
 
-    for (const windowSide of [-1, 1]) {
-      const windowX = x + windowSide * width * 0.29
-      const windowY = baseY - height * 0.62
-      const windowWidth = width * 0.18
-      const windowHeight = height * 0.22
+    context.save()
+    context.globalCompositeOperation = 'screen'
+    const glow = context.createRadialGradient(x, y, 1, x, y, warmLightGlow * 1.7)
+    glow.addColorStop(0, `${warmLightColor}${0.3 * lightPulse})`)
+    glow.addColorStop(1, `${warmLightColor}0)`)
+    context.fillStyle = glow
+    context.fillRect(x - warmLightGlow * 1.7, y - warmLightGlow * 1.7, warmLightGlow * 3.4, warmLightGlow * 3.4)
+    context.restore()
 
-      context.save()
-      context.globalCompositeOperation = 'screen'
-      const glow = context.createRadialGradient(
-        windowX,
-        windowY,
-        1,
-        windowX,
-        windowY,
-        warmLightGlow,
-      )
-      glow.addColorStop(0, `${warmLightColor}${0.32 * lightPulse})`)
-      glow.addColorStop(1, `${warmLightColor}0)`)
-      context.fillStyle = glow
-      context.fillRect(
-        windowX - warmLightGlow,
-        windowY - warmLightGlow,
-        warmLightGlow * 2,
-        warmLightGlow * 2,
-      )
-      context.restore()
-
-      context.fillStyle = `rgba(255, 202, 126, ${lightPulse})`
-      context.fillRect(
-        windowX - windowWidth / 2,
-        windowY - windowHeight / 2,
-        windowWidth,
-        windowHeight,
-      )
-      context.fillStyle = 'rgba(91, 70, 53, 0.7)'
-      context.fillRect(
-        windowX - 1,
-        windowY - windowHeight / 2,
-        2,
-        windowHeight,
-      )
-      context.fillRect(
-        windowX - windowWidth / 2,
-        windowY - 1,
-        windowWidth,
-        2,
-      )
-    }
+    context.fillStyle = accent
+    context.fillRect(x - width / 2 - 2, y - height / 2 - 2, width + 4, height + 4)
+    context.fillStyle = `rgba(255, 199, 123, ${lightPulse})`
+    context.fillRect(x - width / 2, y - height / 2, width, height)
+    context.fillStyle = 'rgba(105, 75, 58, 0.75)'
+    context.fillRect(x - 1, y - height / 2, 2, height)
+    context.fillRect(x - width / 2, y - 1, width, 2)
   }
 
-  function drawVillageSilhouette() {
-    const { width, height, camera } = state
-    const horizon = height * 0.77
-    const scrollOffset = modulo(
-      -camera.x * villageScrollFactor - width * 0.5,
-      villageSpacing,
-    )
-    const startX = scrollOffset - villageSpacing
+  function drawVillageBuilding(building) {
+    const { x, y, width, height, wall, roof, accent, shop } = building
+    const depth = width * 0.12
+    const top = y - height
+
+    context.fillStyle = 'rgba(20, 38, 57, 0.22)'
+    context.beginPath()
+    context.ellipse(x + depth * 0.2, y + 8, width * 0.62, 18, 0, 0, Math.PI * 2)
+    context.fill()
+
+    context.fillStyle = '#344b62'
+    context.beginPath()
+    context.moveTo(x + width / 2, top)
+    context.lineTo(x + width / 2 + depth, top - height * 0.27)
+    context.lineTo(x + width / 2 + depth, y)
+    context.lineTo(x + width / 2, y)
+    context.closePath()
+    context.fill()
+
+    context.fillStyle = wall
+    context.fillRect(x - width / 2, top, width, height)
+
+    context.fillStyle = roof
+    context.beginPath()
+    context.moveTo(x - width * 0.61, top + 4)
+    context.lineTo(x, top - height * 0.4)
+    context.lineTo(x + width * 0.61, top + 4)
+    context.lineTo(x + width * 0.43, top + height * 0.08)
+    context.lineTo(x, top - height * 0.2)
+    context.lineTo(x - width * 0.43, top + height * 0.08)
+    context.closePath()
+    context.fill()
+
+    context.strokeStyle = '#e5eff0'
+    context.lineWidth = Math.max(3, width * 0.018)
+    context.lineCap = 'round'
+    context.beginPath()
+    context.moveTo(x - width * 0.62, top + 2)
+    context.lineTo(x - width * 0.39, top - height * 0.28)
+    context.quadraticCurveTo(x, top - height * 0.48, x + width * 0.39, top - height * 0.28)
+    context.lineTo(x + width * 0.62, top + 2)
+    context.stroke()
+
+    context.fillStyle = 'rgba(255, 255, 246, 0.28)'
+    context.fillRect(x - width / 2, y - 10, width, 10)
+    context.fillStyle = '#354a60'
+    context.fillRect(x - width * 0.1, y - height * 0.36, width * 0.2, height * 0.36)
+    context.fillStyle = '#d7bd91'
+    context.beginPath()
+    context.arc(x + width * 0.055, y - height * 0.18, 2, 0, Math.PI * 2)
+    context.fill()
+
+    const windowY = y - height * 0.57
+    const windowWidth = width * 0.15
+    const windowHeight = height * 0.19
+    for (const side of [-1, 1]) {
+      const windowX = x + side * width * 0.29
+      drawWindow(windowX, windowY, windowWidth, windowHeight, accent)
+      context.fillStyle = '#f2e7d2'
+      context.fillRect(windowX - windowWidth * 0.58, windowY + windowHeight * 0.7, windowWidth * 1.16, 3)
+    }
+
+    if (shop) {
+      const awningY = y - height * 0.37
+      const awningWidth = width * 0.77
+      const stripeWidth = awningWidth / 8
+      context.fillStyle = '#eee5d2'
+      context.fillRect(x - awningWidth / 2, awningY, awningWidth, 19)
+      for (let stripe = 0; stripe < 8; stripe += 1) {
+        if (stripe % 2 === 0) {
+          context.fillStyle = accent
+          context.fillRect(x - awningWidth / 2 + stripe * stripeWidth, awningY, stripeWidth, 19)
+        }
+      }
+      context.fillStyle = 'rgba(255, 244, 211, 0.85)'
+      context.fillRect(x - awningWidth / 2, awningY + 18, awningWidth, 3)
+    }
+
+    context.strokeStyle = 'rgba(255, 218, 150, 0.9)'
+    context.lineWidth = 2
+    context.beginPath()
+    context.moveTo(x - width * 0.37, top + height * 0.12)
+    context.quadraticCurveTo(x, top + height * 0.24, x + width * 0.37, top + height * 0.12)
+    context.stroke()
+    for (let bulb = 0; bulb < 7; bulb += 1) {
+      const bulbX = x - width * 0.34 + bulb * width * 0.113
+      const bulbY = top + height * 0.16 + Math.sin((bulb / 6) * Math.PI) * height * 0.055
+      context.fillStyle = bulb % 2 ? '#f5cb79' : '#f3a981'
+      context.beginPath()
+      context.arc(bulbX, bulbY, 3, 0, Math.PI * 2)
+      context.fill()
+    }
+
+    context.fillStyle = 'rgba(250, 252, 243, 0.85)'
+    context.fillRect(x - width * 0.54, top + height * 0.06, width * 0.11, 5)
+    context.fillRect(x + width * 0.39, top + height * 0.06, width * 0.11, 5)
+  }
+
+  function drawChristmasTree(x, baseY, scale = 1) {
+    const height = 250 * scale
+    const width = 145 * scale
 
     context.save()
+    context.globalCompositeOperation = 'screen'
+    const halo = context.createRadialGradient(x, baseY - height * 0.55, 2, x, baseY - height * 0.55, height * 0.8)
+    halo.addColorStop(0, 'rgba(255, 192, 111, 0.2)')
+    halo.addColorStop(1, 'rgba(255, 192, 111, 0)')
+    context.fillStyle = halo
+    context.fillRect(x - height, baseY - height * 1.5, height * 2, height * 1.6)
+    context.restore()
 
-    for (let x = startX; x < width + villageSpacing; x += villageSpacing) {
-      const slot = Math.floor((x - startX) / villageSpacing)
-      const houseOffset = (slot % 2 === 0 ? -58 : 68)
-      const houseX = x + houseOffset
-      const houseWidth = slot % 2 === 0 ? 112 : 94
-      const houseHeight = slot % 2 === 0 ? 68 : 58
+    context.fillStyle = '#694b3b'
+    context.fillRect(x - 9 * scale, baseY - 32 * scale, 18 * scale, 36 * scale)
+    const layers = [
+      { top: 0.02, bottom: 0.44, halfWidth: 0.31 },
+      { top: 0.2, bottom: 0.66, halfWidth: 0.41 },
+      { top: 0.4, bottom: 0.88, halfWidth: 0.49 },
+      { top: 0.62, bottom: 1, halfWidth: 0.56 },
+    ]
 
-      drawPine(x - 148, horizon + 6, 0.72, '#101d2a')
-      drawPine(x + 145, horizon + 8, 0.62, '#102131')
-      drawHouse(houseX, horizon + 5, houseWidth, houseHeight, '#172638')
+    for (const [index, layer] of layers.entries()) {
+      context.fillStyle = ['#17604d', '#155746', '#124d40', '#104438'][index]
+      context.beginPath()
+      context.moveTo(x, baseY - height * layer.bottom)
+      context.lineTo(x - width * layer.halfWidth, baseY - height * layer.top)
+      context.lineTo(x + width * layer.halfWidth, baseY - height * layer.top)
+      context.closePath()
+      context.fill()
+      context.strokeStyle = 'rgba(229, 241, 231, 0.88)'
+      context.lineWidth = 5 * scale
+      context.lineCap = 'round'
+      context.beginPath()
+      context.moveTo(x - width * layer.halfWidth, baseY - height * layer.top)
+      context.quadraticCurveTo(x, baseY - height * (layer.top + 0.09), x + width * layer.halfWidth, baseY - height * layer.top)
+      context.stroke()
+    }
 
-      if (slot % 3 === 1) {
-        const lampX = x + 18
-        const lampY = horizon - 35
-        const lampPulse = warmLightPulse
-          + Math.sin(state.elapsed * 1.1 + slot * 1.8) * 0.1
+    context.strokeStyle = '#f2c878'
+    context.lineWidth = 2.5 * scale
+    context.beginPath()
+    context.moveTo(x - width * 0.24, baseY - height * 0.22)
+    context.bezierCurveTo(x + width * 0.35, baseY - height * 0.33, x - width * 0.42, baseY - height * 0.51, x + width * 0.3, baseY - height * 0.63)
+    context.bezierCurveTo(x - width * 0.26, baseY - height * 0.77, x + width * 0.25, baseY - height * 0.9, x, baseY - height * 0.96)
+    context.stroke()
 
-        context.save()
-        context.globalCompositeOperation = 'screen'
-        const lampGlow = context.createRadialGradient(
-          lampX,
-          lampY,
-          2,
-          lampX,
-          lampY,
-          34,
-        )
-        lampGlow.addColorStop(0, `rgba(255, 196, 117, ${0.34 * lampPulse})`)
-        lampGlow.addColorStop(1, 'rgba(255, 196, 117, 0)')
-        context.fillStyle = lampGlow
-        context.fillRect(lampX - 34, lampY - 34, 68, 68)
-        context.restore()
+    const ornaments = [
+      [-0.21, 0.3, '#e78b72'], [0.17, 0.35, '#f3cf78'], [-0.34, 0.48, '#f2c875'],
+      [0.31, 0.53, '#de7d70'], [-0.12, 0.58, '#e9a1a0'], [0.06, 0.69, '#f1c978'],
+      [-0.4, 0.75, '#de8172'], [0.39, 0.79, '#e9c977'], [-0.22, 0.86, '#ef9d88'],
+      [0.19, 0.91, '#dc8272'], [-0.02, 0.44, '#e7c977'], [0.12, 0.49, '#e88f77'],
+      [-0.18, 0.73, '#e7c977'], [0.02, 0.83, '#e88f77'],
+    ]
+    for (const [ornamentX, ornamentY, color] of ornaments) {
+      context.fillStyle = color
+      context.beginPath()
+      context.arc(x + ornamentX * width, baseY - ornamentY * height, 4.5 * scale, 0, Math.PI * 2)
+      context.fill()
+      context.fillStyle = 'rgba(255, 255, 241, 0.72)'
+      context.beginPath()
+      context.arc(x + ornamentX * width - 1.3 * scale, baseY - ornamentY * height - 1.5 * scale, 1.2 * scale, 0, Math.PI * 2)
+      context.fill()
+    }
 
-        context.strokeStyle = '#0b1825'
-        context.lineWidth = 3
-        context.beginPath()
-        context.moveTo(lampX, horizon + 5)
-        context.lineTo(lampX, lampY)
-        context.stroke()
-        context.fillStyle = `rgba(255, 205, 128, ${lampPulse})`
-        context.beginPath()
-        context.arc(lampX, lampY, 3.4, 0, Math.PI * 2)
-        context.fill()
+    const starY = baseY - height - 8 * scale
+    context.save()
+    context.globalCompositeOperation = 'screen'
+    const starGlow = context.createRadialGradient(x, starY, 1, x, starY, 34 * scale)
+    starGlow.addColorStop(0, 'rgba(255, 220, 135, 0.75)')
+    starGlow.addColorStop(1, 'rgba(255, 196, 105, 0)')
+    context.fillStyle = starGlow
+    context.fillRect(x - 34 * scale, starY - 34 * scale, 68 * scale, 68 * scale)
+    context.restore()
+    context.fillStyle = '#ffe3a2'
+    context.beginPath()
+    for (let point = 0; point < 10; point += 1) {
+      const angle = -Math.PI / 2 + point * Math.PI / 5
+      const radius = (point % 2 ? 5 : 11) * scale
+      const starX = x + Math.cos(angle) * radius
+      const pointY = starY + Math.sin(angle) * radius
+      if (point === 0) context.moveTo(starX, pointY)
+      else context.lineTo(starX, pointY)
+    }
+    context.closePath()
+    context.fill()
+    context.restore()
+  }
+
+  function drawMarketStall(x, y, accent) {
+    const width = 104
+    context.fillStyle = 'rgba(25, 39, 55, 0.22)'
+    context.beginPath()
+    context.ellipse(x, y + 5, 68, 13, 0, 0, Math.PI * 2)
+    context.fill()
+    context.fillStyle = '#6f5344'
+    context.fillRect(x - 46, y - 65, 92, 63)
+    context.fillStyle = '#ead8b9'
+    context.fillRect(x - 52, y - 76, width, 14)
+    for (let stripe = 0; stripe < 8; stripe += 1) {
+      if (stripe % 2 === 0) {
+        context.fillStyle = accent
+        context.fillRect(x - 52 + stripe * 13, y - 76, 13, 14)
       }
     }
-
-    context.fillStyle = '#132436'
-    context.beginPath()
-    context.moveTo(0, horizon + 11)
-    for (let x = 0; x <= width + 80; x += 80) {
-      const farX = x - modulo(camera.x * 0.12, 80)
-      context.lineTo(farX, horizon - 10 - seededNoise(x, 419) * 18)
-    }
-    context.lineTo(width, horizon + 40)
-    context.lineTo(0, horizon + 40)
-    context.closePath()
-    context.fill()
-
-    context.restore()
+    context.fillStyle = '#f5c27b'
+    context.fillRect(x - 35, y - 48, 70, 30)
+    context.fillStyle = '#f7e7c5'
+    context.fillRect(x - 40, y - 16, 80, 5)
+    context.fillStyle = '#9b514c'
+    context.fillRect(x - 17, y - 12, 34, 12)
+    context.fillStyle = '#d8b27e'
+    context.fillRect(x - 2, y - 65, 4, 50)
   }
 
-  function drawFarForest() {
-    const { width, height, camera } = state
-    const horizon = height * 0.77
-    const spacing = 58
-    const scrollOffset = modulo(
-      -camera.x * farForestScrollFactor - spacing,
-      spacing,
-    )
-
+  function drawStreetLamp(x, y, scale = 1) {
+    const lampY = y - 60 * scale
+    const pulse = 0.85 + Math.sin(state.elapsed * 1.4 + x) * 0.1
     context.save()
-    context.fillStyle = '#0d1b29'
-    context.beginPath()
-    context.moveTo(0, horizon + 18)
-
-    for (let x = scrollOffset - spacing; x < width + spacing; x += spacing) {
-      const index = Math.round((x - scrollOffset) / spacing)
-      const peakHeight = 24 + seededNoise(index, 503) * 34
-      const centerX = x + 29
-      context.lineTo(x - 4, horizon - 2)
-      context.lineTo(centerX - 20, horizon - peakHeight * 0.42)
-      context.lineTo(centerX - 12, horizon - peakHeight * 0.58)
-      context.lineTo(centerX, horizon - peakHeight)
-      context.lineTo(centerX + 12, horizon - peakHeight * 0.58)
-      context.lineTo(centerX + 20, horizon - peakHeight * 0.42)
-      context.lineTo(x + spacing + 4, horizon - 2)
-    }
-
-    context.lineTo(width, horizon + 34)
-    context.lineTo(0, horizon + 34)
-    context.closePath()
-    context.fill()
+    context.globalCompositeOperation = 'screen'
+    const glow = context.createRadialGradient(x, lampY, 2, x, lampY, 54 * scale)
+    glow.addColorStop(0, `rgba(255, 190, 111, ${0.36 * pulse})`)
+    glow.addColorStop(1, 'rgba(255, 190, 111, 0)')
+    context.fillStyle = glow
+    context.fillRect(x - 54 * scale, lampY - 54 * scale, 108 * scale, 108 * scale)
     context.restore()
-  }
-
-  function drawNearGroundTracks() {
-    const { width, height, camera } = state
-    const horizon = height * 0.77
-    const spacing = 128
-    const scrollOffset = modulo(camera.x * nearGroundScrollFactor, spacing)
-
-    context.save()
-    context.strokeStyle = 'rgba(213, 230, 231, 0.09)'
-    context.lineWidth = 1
+    context.strokeStyle = '#293b50'
+    context.lineWidth = 5 * scale
     context.beginPath()
-
-    for (let x = scrollOffset - spacing; x < width + spacing; x += spacing) {
-      context.moveTo(x, horizon + 14)
-      context.quadraticCurveTo(
-        x + spacing * 0.5,
-        horizon + 38,
-        x + spacing,
-        horizon + 14,
-      )
-    }
-
+    context.moveTo(x, y)
+    context.lineTo(x, lampY + 9 * scale)
     context.stroke()
+    context.fillStyle = '#30465a'
+    context.fillRect(x - 9 * scale, lampY + 7 * scale, 18 * scale, 5 * scale)
+    context.fillStyle = `rgba(255, 212, 139, ${pulse})`
+    context.beginPath()
+    context.arc(x, lampY, 5 * scale, 0, Math.PI * 2)
+    context.fill()
+    context.fillStyle = '#34475a'
+    context.beginPath()
+    context.arc(x, lampY - 3 * scale, 8 * scale, Math.PI, 0)
+    context.fill()
+  }
+
+  function drawVillageSquare() {
+    const { width, height, camera } = state
+    const scale = Math.max(0.7, Math.min(1, width / 1000))
+    context.save()
+    context.translate(width / 2 - camera.x, height / 2 - camera.y)
+
+    context.fillStyle = '#cbdbe2'
+    context.fillRect(-2600, -height * 0.08, 5200, 3600)
+
+    context.fillStyle = 'rgba(116, 145, 164, 0.18)'
+    context.beginPath()
+    context.moveTo(-width * 0.09, -height * 0.08)
+    context.lineTo(width * 0.09, -height * 0.08)
+    context.lineTo(width * 0.72, 1900)
+    context.lineTo(-width * 0.72, 1900)
+    context.closePath()
+    context.fill()
+
+    context.fillStyle = 'rgba(237, 241, 235, 0.58)'
+    context.beginPath()
+    context.ellipse(0, 0, width * 0.29, height * 0.36, 0, 0, Math.PI * 2)
+    context.fill()
+    context.strokeStyle = 'rgba(119, 147, 164, 0.25)'
+    context.lineWidth = 2
+    context.beginPath()
+    context.ellipse(0, 0, width * 0.26, height * 0.31, 0, 0, Math.PI * 2)
+    context.stroke()
+
+    context.strokeStyle = 'rgba(111, 139, 158, 0.22)'
+    context.lineWidth = 2
+    for (let row = -height * 0.2; row <= 1120; row += 92) {
+      const halfWidth = width * 0.09 + (row + height * 0.2) * 0.17
+      context.beginPath()
+      context.moveTo(-halfWidth, row)
+      context.lineTo(halfWidth, row)
+      context.stroke()
+    }
+    for (let side = -1; side <= 1; side += 2) {
+      context.beginPath()
+      context.moveTo(side * width * 0.12, -height * 0.25)
+      context.lineTo(side * width * 0.65, 1400)
+      context.stroke()
+    }
+
+    const buildings = [
+      { x: -width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#526b83', roof: '#283c56', accent: '#e5ad72', shop: true },
+      { x: width * 0.22, y: -height * 0.1, width: width * 0.25, height: height * 0.28, wall: '#746c83', roof: '#383b57', accent: '#e6b778' },
+      { x: -width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#45647e', roof: '#253c57', accent: '#e7aa68', shop: true },
+      { x: width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#866b7c', roof: '#483b59', accent: '#f0bd7d', shop: true },
+      { x: -width * 0.45, y: height * 0.69, width: width * 0.27, height: height * 0.45, wall: '#8a6e78', roof: '#493b55', accent: '#f2bd78' },
+      { x: width * 0.45, y: height * 0.68, width: width * 0.27, height: height * 0.44, wall: '#4d6c80', roof: '#293f59', accent: '#e9b575', shop: true },
+    ]
+    for (const building of buildings) {
+      drawVillageBuilding(building)
+    }
+
+    drawChristmasTree(0, height * 0.08, 0.7)
+    drawMarketStall(-width * 0.25, height * 0.5, '#bd756a')
+    drawMarketStall(width * 0.25, height * 0.49, '#668ca1')
+    drawStreetLamp(-width * 0.34, -height * 0.05, 0.9 * scale)
+    drawStreetLamp(width * 0.34, -height * 0.06, 0.9 * scale)
+    drawStreetLamp(-width * 0.42, height * 0.54, scale)
+    drawStreetLamp(width * 0.42, height * 0.53, scale)
+
+    context.fillStyle = 'rgba(255, 248, 228, 0.55)'
+    for (let track = 0; track < 22; track += 1) {
+      const x = (seededNoise(track, 881) - 0.5) * width * 0.62
+      const y = height * 0.55 + seededNoise(track, 887) * 820
+      context.beginPath()
+      context.ellipse(x, y, 2.5 + seededNoise(track, 893) * 2, 5, 0, 0, Math.PI * 2)
+      context.fill()
+    }
+
+    const edgeFade = context.createRadialGradient(0, 0, Math.min(width, height) * 0.25, 0, 0, Math.max(width, height) * 0.82)
+    edgeFade.addColorStop(0, 'rgba(17, 36, 55, 0)')
+    edgeFade.addColorStop(1, 'rgba(17, 36, 55, 0.16)')
+    context.fillStyle = edgeFade
+    context.fillRect(-width / 2 + camera.x, -height / 2 + camera.y, width, height)
     context.restore()
   }
 
@@ -406,35 +514,7 @@ export function createGameEngine(canvas, onDebugUpdate) {
     }
     context.restore()
 
-    const offsetX = modulo(width / 2 - camera.x, gridSpacing)
-    const offsetY = modulo(height / 2 - camera.y, gridSpacing)
-    context.lineWidth = 1
-    context.strokeStyle = 'rgba(211, 228, 235, 0.055)'
-    context.beginPath()
-    for (let x = offsetX; x <= width; x += gridSpacing) {
-      context.moveTo(x, 0)
-      context.lineTo(x, height)
-    }
-    for (let y = offsetY; y <= height; y += gridSpacing) {
-      context.moveTo(0, y)
-      context.lineTo(width, y)
-    }
-    context.stroke()
-
-    const horizon = height * 0.77
-    const ground = context.createLinearGradient(0, horizon, 0, height)
-    ground.addColorStop(0, 'rgba(193, 214, 219, 0.025)')
-    ground.addColorStop(1, 'rgba(193, 214, 219, 0.085)')
-    context.fillStyle = ground
-    context.fillRect(0, horizon, width, height - horizon)
-    context.strokeStyle = 'rgba(225, 238, 239, 0.13)'
-    context.beginPath()
-    context.moveTo(0, horizon)
-    context.lineTo(width, horizon)
-    context.stroke()
-    drawFarForest()
-    drawVillageSilhouette()
-    drawNearGroundTracks()
+    drawVillageSquare()
   }
 
   function drawAvatar() {
