@@ -39,7 +39,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
   const keysDown = new Set()
   const snowParticles = []
   const villageBuildings = []
-  const villageDecorations = []
   const state = {
     width: 1,
     height: 1,
@@ -59,7 +58,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
 
   function syncVillageLayout() {
     const { width, height } = state
-    const scale = Math.max(0.7, Math.min(1, width / 1000))
 
     villageBuildings.splice(
       0,
@@ -70,17 +68,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
       { x: width * 0.43, y: height * 0.2, width: width * 0.3, height: height * 0.48, wall: '#866b7c', roof: '#483b59', accent: '#f0bd7d', shop: true },
       { x: -width * 0.45, y: height * 0.69, width: width * 0.27, height: height * 0.45, wall: '#8a6e78', roof: '#493b55', accent: '#f2bd78' },
       { x: width * 0.45, y: height * 0.68, width: width * 0.27, height: height * 0.44, wall: '#4d6c80', roof: '#293f59', accent: '#e9b575', shop: true },
-    )
-
-    villageDecorations.splice(
-      0,
-      villageDecorations.length,
-      { kind: 'stall', x: -width * 0.25, y: height * 0.5, accent: '#bd756a' },
-      { kind: 'stall', x: width * 0.25, y: height * 0.49, accent: '#668ca1' },
-      { kind: 'lamp', x: -width * 0.34, y: -height * 0.05, scale: 0.9 * scale },
-      { kind: 'lamp', x: width * 0.34, y: -height * 0.06, scale: 0.9 * scale },
-      { kind: 'lamp', x: -width * 0.42, y: height * 0.54, scale },
-      { kind: 'lamp', x: width * 0.42, y: height * 0.53, scale },
     )
   }
 
@@ -349,61 +336,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.restore()
   }
 
-  function drawMarketStall(x, y, accent) {
-    const width = 104
-    context.fillStyle = 'rgba(25, 39, 55, 0.22)'
-    context.beginPath()
-    context.ellipse(x, y + 5, 68, 13, 0, 0, Math.PI * 2)
-    context.fill()
-    context.fillStyle = '#6f5344'
-    context.fillRect(x - 46, y - 65, 92, 63)
-    context.fillStyle = '#ead8b9'
-    context.fillRect(x - 52, y - 76, width, 14)
-    for (let stripe = 0; stripe < 8; stripe += 1) {
-      if (stripe % 2 === 0) {
-        context.fillStyle = accent
-        context.fillRect(x - 52 + stripe * 13, y - 76, 13, 14)
-      }
-    }
-    context.fillStyle = '#f5c27b'
-    context.fillRect(x - 35, y - 48, 70, 30)
-    context.fillStyle = '#f7e7c5'
-    context.fillRect(x - 40, y - 16, 80, 5)
-    context.fillStyle = '#9b514c'
-    context.fillRect(x - 17, y - 12, 34, 12)
-    context.fillStyle = '#d8b27e'
-    context.fillRect(x - 2, y - 65, 4, 50)
-  }
-
-  function drawStreetLamp(x, y, scale = 1) {
-    const lampY = y - 60 * scale
-    const pulse = 0.85 + Math.sin(state.elapsed * 1.4 + x) * 0.1
-    context.save()
-    context.globalCompositeOperation = 'screen'
-    const glow = context.createRadialGradient(x, lampY, 2, x, lampY, 54 * scale)
-    glow.addColorStop(0, `rgba(255, 190, 111, ${0.36 * pulse})`)
-    glow.addColorStop(1, 'rgba(255, 190, 111, 0)')
-    context.fillStyle = glow
-    context.fillRect(x - 54 * scale, lampY - 54 * scale, 108 * scale, 108 * scale)
-    context.restore()
-    context.strokeStyle = '#293b50'
-    context.lineWidth = 5 * scale
-    context.beginPath()
-    context.moveTo(x, y)
-    context.lineTo(x, lampY + 9 * scale)
-    context.stroke()
-    context.fillStyle = '#30465a'
-    context.fillRect(x - 9 * scale, lampY + 7 * scale, 18 * scale, 5 * scale)
-    context.fillStyle = `rgba(255, 212, 139, ${pulse})`
-    context.beginPath()
-    context.arc(x, lampY, 5 * scale, 0, Math.PI * 2)
-    context.fill()
-    context.fillStyle = '#34475a'
-    context.beginPath()
-    context.arc(x, lampY - 3 * scale, 8 * scale, Math.PI, 0)
-    context.fill()
-  }
-
   function drawVillageSquare() {
     const { width, height, camera } = state
     context.save()
@@ -452,13 +384,6 @@ export function createGameEngine(canvas, onDebugUpdate) {
     }
 
     drawChristmasTree(0, height * 0.08, 0.7)
-    for (const decoration of villageDecorations) {
-      if (decoration.kind === 'stall') {
-        drawMarketStall(decoration.x, decoration.y, decoration.accent)
-      } else {
-        drawStreetLamp(decoration.x, decoration.y, decoration.scale)
-      }
-    }
 
     context.fillStyle = 'rgba(255, 248, 228, 0.55)'
     for (let track = 0; track < 22; track += 1) {
