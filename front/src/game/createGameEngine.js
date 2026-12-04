@@ -294,32 +294,95 @@ export function createGameEngine(canvas, onDebugUpdate) {
     context.bezierCurveTo(x - width * 0.26, baseY - height * 0.77, x + width * 0.25, baseY - height * 0.9, x, baseY - height * 0.96)
     context.stroke()
 
+    const lightColors = ['#ffe28a', '#f69c83', '#8dd8d0', '#f3c1dc']
+    context.strokeStyle = 'rgba(255, 215, 143, 0.76)'
+    context.lineWidth = 1.2 * scale
+    context.beginPath()
+    for (let point = 0; point <= 40; point += 1) {
+      const progress = point / 40
+      const ornamentY = 0.18 + progress * 0.72
+      const branchWidth = width * (0.54 - ornamentY * 0.43)
+      const ornamentX = x + Math.sin(progress * Math.PI * 5) * branchWidth
+      const pointY = baseY - ornamentY * height
+      if (point === 0) context.moveTo(ornamentX, pointY)
+      else context.lineTo(ornamentX, pointY)
+    }
+    context.stroke()
+
+    for (let bulb = 0; bulb < 25; bulb += 1) {
+      const progress = (bulb + 0.5) / 25
+      const ornamentY = 0.18 + progress * 0.72
+      const branchWidth = width * (0.54 - ornamentY * 0.43)
+      const bulbX = x + Math.sin(progress * Math.PI * 5) * branchWidth
+      const bulbY = baseY - ornamentY * height
+      const pulse = 0.72 + Math.sin(state.elapsed * 3.2 + bulb * 1.7) * 0.28
+
+      context.globalAlpha = pulse
+      context.fillStyle = lightColors[bulb % lightColors.length]
+      context.beginPath()
+      context.arc(bulbX, bulbY, (bulb % 4 === 0 ? 3.1 : 2.2) * scale, 0, Math.PI * 2)
+      context.fill()
+      context.globalAlpha = 1
+    }
+
     const ornaments = [
-      [-0.21, 0.3, '#e78b72'], [0.17, 0.35, '#f3cf78'], [-0.34, 0.48, '#f2c875'],
-      [0.31, 0.53, '#de7d70'], [-0.12, 0.58, '#e9a1a0'], [0.06, 0.69, '#f1c978'],
-      [-0.4, 0.75, '#de8172'], [0.39, 0.79, '#e9c977'], [-0.22, 0.86, '#ef9d88'],
-      [0.19, 0.91, '#dc8272'], [-0.02, 0.44, '#e7c977'], [0.12, 0.49, '#e88f77'],
-      [-0.18, 0.73, '#e7c977'], [0.02, 0.83, '#e88f77'],
+      [-0.21, 0.3, '#e78b72', 5], [0.17, 0.35, '#f3cf78', 6], [-0.34, 0.48, '#f2c875', 5],
+      [0.31, 0.53, '#de7d70', 6], [-0.12, 0.58, '#e9a1a0', 5], [0.06, 0.69, '#f1c978', 6],
+      [-0.4, 0.75, '#de8172', 5], [0.39, 0.79, '#e9c977', 6], [-0.22, 0.86, '#ef9d88', 5],
+      [0.19, 0.91, '#dc8272', 5], [-0.02, 0.44, '#e7c977', 6], [0.12, 0.49, '#e88f77', 5],
+      [-0.18, 0.73, '#e7c977', 6], [0.02, 0.83, '#e88f77', 5], [0.27, 0.28, '#e9a1a0', 4],
+      [-0.28, 0.37, '#8dd8d0', 5], [0.02, 0.23, '#f2c875', 4], [-0.02, 0.64, '#e78b72', 5],
+      [-0.31, 0.63, '#e9c977', 4], [0.34, 0.67, '#e9a1a0', 5], [0.27, 0.88, '#8dd8d0', 4],
+      [-0.08, 0.96, '#f3cf78', 4],
     ]
-    for (const [ornamentX, ornamentY, color] of ornaments) {
+    for (const [ornamentX, ornamentY, color, radius] of ornaments) {
       context.fillStyle = color
       context.beginPath()
-      context.arc(x + ornamentX * width, baseY - ornamentY * height, 4.5 * scale, 0, Math.PI * 2)
+      context.arc(x + ornamentX * width, baseY - ornamentY * height, radius * scale, 0, Math.PI * 2)
       context.fill()
       context.fillStyle = 'rgba(255, 255, 241, 0.72)'
       context.beginPath()
-      context.arc(x + ornamentX * width - 1.3 * scale, baseY - ornamentY * height - 1.5 * scale, 1.2 * scale, 0, Math.PI * 2)
+      context.arc(x + ornamentX * width - radius * 0.3 * scale, baseY - ornamentY * height - radius * 0.34 * scale, 1.3 * scale, 0, Math.PI * 2)
       context.fill()
     }
 
+    const gifts = [
+      { offset: -0.58, y: 8, width: 25, height: 19, color: '#b95e61', ribbon: '#f4d18c' },
+      { offset: -0.29, y: 1, width: 20, height: 16, color: '#d8a84f', ribbon: '#f5e4bd' },
+      { offset: 0.28, y: 4, width: 24, height: 18, color: '#507e86', ribbon: '#f5d894' },
+      { offset: 0.58, y: 10, width: 27, height: 20, color: '#c76e68', ribbon: '#f4e3c2' },
+    ]
+    for (const gift of gifts) {
+      const giftX = x + gift.offset * width
+      const giftY = baseY + gift.y * scale
+      const giftWidth = gift.width * scale
+      const giftHeight = gift.height * scale
+      context.fillStyle = 'rgba(27, 43, 51, 0.22)'
+      context.beginPath()
+      context.ellipse(giftX, giftY + giftHeight * 0.62, giftWidth * 0.72, 4 * scale, 0, 0, Math.PI * 2)
+      context.fill()
+      context.fillStyle = gift.color
+      context.fillRect(giftX - giftWidth / 2, giftY - giftHeight, giftWidth, giftHeight)
+      context.fillStyle = gift.ribbon
+      context.fillRect(giftX - 2 * scale, giftY - giftHeight, 4 * scale, giftHeight)
+      context.fillRect(giftX - giftWidth / 2, giftY - giftHeight * 0.62, giftWidth, 3 * scale)
+      context.strokeStyle = gift.ribbon
+      context.lineWidth = 1.5 * scale
+      context.beginPath()
+      context.ellipse(giftX - 3 * scale, giftY - giftHeight - 2 * scale, 4 * scale, 2.5 * scale, -0.5, 0, Math.PI * 2)
+      context.ellipse(giftX + 3 * scale, giftY - giftHeight - 2 * scale, 4 * scale, 2.5 * scale, 0.5, 0, Math.PI * 2)
+      context.stroke()
+    }
+
     const starY = baseY - height - 8 * scale
+    const starPulse = 0.82 + Math.sin(state.elapsed * 2.4) * 0.12
     context.save()
     context.globalCompositeOperation = 'screen'
-    const starGlow = context.createRadialGradient(x, starY, 1, x, starY, 34 * scale)
-    starGlow.addColorStop(0, 'rgba(255, 220, 135, 0.75)')
+    const starGlow = context.createRadialGradient(x, starY, 1, x, starY, 42 * scale)
+    starGlow.addColorStop(0, `rgba(255, 220, 135, ${starPulse})`)
     starGlow.addColorStop(1, 'rgba(255, 196, 105, 0)')
     context.fillStyle = starGlow
-    context.fillRect(x - 34 * scale, starY - 34 * scale, 68 * scale, 68 * scale)
+    context.fillRect(x - 42 * scale, starY - 42 * scale, 84 * scale, 84 * scale)
     context.restore()
     context.fillStyle = '#ffe3a2'
     context.beginPath()
